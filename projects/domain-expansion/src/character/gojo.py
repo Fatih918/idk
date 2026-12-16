@@ -1,48 +1,19 @@
-"""Procedural ASCII action portrait and assembly animation for Satoru Gojo."""
+"""Image-derived ASCII portrait and assembly animation for Satoru Gojo."""
 
 from __future__ import annotations
 
 import random
 from dataclasses import dataclass
+from pathlib import Path
 
+from PIL import Image, ImageFilter, ImageOps
 from panda3d.core import TextNode
 
 
-# Dynamic low-angle interpretation: exposed Six Eyes, swept white hair,
-# raised collar, and a foreshortened hand reaching toward the viewer.
-GOJO_ART = (
-    "                    .  /\\   /\\  .                         ",
-    "              _..--' \\/  \\_/  \\/ '--.._                  ",
-    "          _.-'   _.-.  .-._.-.  .-._   '-._              ",
-    "        .'   _.-'   \\/  / \\  \\/   '-._   '.            ",
-    "      .'  .-'    .-.__.-'   '-.__.-.    '-.  '.          ",
-    "     /  .'   _.-'   /\\  /\\  /\\   '-._   '.  \\         ",
-    "    / .'  .-'   _.-'  \\/  |  \\/ '-._  '-. '. \\        ",
-    "   / /  .'  _.-'   .---.  |  .---.   '-._ '. \\ \\       ",
-    "  | |  / .-'      /  _  \\ | /  _  \\      '-. \\ |      ",
-    "  | | | /         | / \\ | | | / \\ |         \\ | |     ",
-    "  | | ||     .----| \\_/ |---| \\_/ |----.     || |     ",
-    "  | | ||    /     '.___.'   '.___.'     \\    || |     ",
-    "  | | | \\  /       .-.___   ___.-.       \\  / | |     ",
-    "  | |  '.'.       /  _   '-'   _  \\       .'.'  |      ",
-    "   \\ '.  '-.     |  / \\       / \\  |    .-'  .' /      ",
-    "    '. '-._ '._   \\ \\_/  ___  \\_/ /  _.' _.-' .'       ",
-    "      '-._ '-._'--. '.___/   \\__.' .--'_.-' _.-'        ",
-    "          '---'   /  .---. .---.  \\  '---'              ",
-    "                .'  /     V     \\  '.                    ",
-    "           ____/___/  .-.___.-.  \\___\\____              ",
-    "       _.-'   _.-'   /  /   \\  \\   '-._   '-._           ",
-    "     .'   _.-'      /__/     \\__\\      '-._   '.         ",
-    "    /_.-'          /  /       \\  \\          '-._\\        ",
-    "                  /__/         \\__\\                       ",
-    "        .----.       .--------.                            ",
-    "     .-'      '.__.-'          '-.                          ",
-    "   .'   .-.__        __.-.        '.                        ",
-    "  /   .'     '------'     '.        \\                       ",
-    " /___/                       \\________\\                    ",
-)
-
-_GLYPHS = " .,:;+=*#%@"
+ASSET_PATH = Path(__file__).resolve().parents[2] / "Assets" / "Gojo-Attack.jpeg"
+ASCII_COLUMNS = 112
+ASCII_ROWS = 100
+ASCII_RAMP = "  .,:;irsXA253hMHGS#9B&@"
 
 
 @dataclass
@@ -56,10 +27,45 @@ class _Row:
     noise: str
 
 
+def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
+    """Convert the bundled attack reference into a compact, colored ASCII grid."""
+    with Image.open(path) as source:
+        source = ImageOps.exif_transpose(source).convert("RGB")
+        # Text glyphs are taller than they are wide; compensate when sampling.
+        sampled = source.resize((ASCII_COLUMNS, ASCII_ROWS), Image.Resampling.LANCZOS)
+        gray = ImageOps.grayscale(sampled)
+        edges = gray.filter(ImageFilter.FIND_EDGES)
+        pixels = list(gray.getdata())
+        edge_pixels = list(edges.getdata())
+
+    rows: list[str] = []
+    for y in range(ASCII_ROWS):
+        chars = []
+        for x in range(ASCII_COLUMNS):
+            index = y * ASCII_COLUMNS + x
+            # Edge energy preserves the spiky hair, eye contours, fingers and folds.
+            darkness = (255 - pixels[index]) * 0.58 + edge_pixels[index] * 0.72
+            ramp_index = max(
+                0,
+                min(len(ASCII_RAMP) - 1, round(darkness / 255 * (len(ASCII_RAMP) - 1))),
+            )
+            chars.append(ASCII_RAMP[ramp_index])
+        rows.append("".join(chars))
+    return tuple(rows)
+
+
+# Generated from Assets/Gojo-Attack.jpeg at runtime; the image is bundled in the repo.
+GOJO_ART = image_to_ascii()
+_GLYPHS = " .,:;+=*#%@"
+
+
 class GojoAssembly:
     """Low-node-count, deterministic ASCII assembly animation."""
 
     DURATION = 6.4
+    LINE_HEIGHT = 0.0168
+    TEXT_SCALE = 0.025
+    LEFT_X = -0.84
 
     def __init__(self, parent) -> None:
         self.parent = parent
@@ -76,27 +82,22 @@ class GojoAssembly:
         self.complete = False
         self._rng.seed(42)
 
-        line_height = 0.052
-        scale = 0.032
-        total_height = (len(GOJO_ART) - 1) * line_height
-        top_z = total_height / 2 + 0.04
-        left_x = -0.48
-
+        top_z = (len(GOJO_ART) - 1) * self.LINE_HEIGHT / 2 + 0.84
         for index, line in enumerate(GOJO_ART):
             text = TextNode(f"gojo-ascii-row-{index}")
             noise = self._randomized(line)
             text.setText(noise)
             text.setAlign(TextNode.ALeft)
             text.setTextColor(*self._row_color(index))
-            path = self.parent.attachNewNode(text)
-            path.setScale(scale)
+            node = self.parent.attachNewNode(text)
+            node.setScale(self.TEXT_SCALE)
 
-            target_z = top_z - index * line_height
-            start_x = self._rng.uniform(-1.25, 1.0)
-            start_z = self._rng.uniform(-0.85, 0.85)
-            path.setPos(start_x, 0, start_z)
+            target_z = top_z - index * self.LINE_HEIGHT
+            start_x = self._rng.uniform(-1.8, 1.8)
+            start_z = self._rng.uniform(-1.0, 1.0)
+            node.setPos(start_x, 0, start_z)
             self.rows.append(
-                _Row(path, line, left_x, target_z, start_x, start_z, noise)
+                _Row(node, line, self.LEFT_X, target_z, start_x, start_z, noise)
             )
 
     def update(self, dt: float) -> None:
@@ -105,15 +106,14 @@ class GojoAssembly:
 
         self.elapsed = min(self.elapsed + max(0.0, dt), self.DURATION)
         t = self.elapsed
-
         for index, row in enumerate(self.rows):
             gather = self._smoothstep(0.0, 2.15, t)
             x = row.start_x + (row.target_x - row.start_x) * gather
             z = row.start_z + (row.target_z - row.start_z) * gather
             row.node.setPos(x, 0, z)
 
-            reveal_start = 1.45 + (index / max(1, len(self.rows) - 1)) * 3.0
-            reveal = self._smoothstep(reveal_start, reveal_start + 0.68, t)
+            reveal_start = 1.0 + (index / max(1, len(self.rows) - 1)) * 3.3
+            reveal = self._smoothstep(reveal_start, reveal_start + 0.72, t)
             visible = int(len(row.target) * reveal)
             row.node.node().setText(row.target[:visible] + row.noise[visible:])
 
@@ -161,10 +161,9 @@ class GojoAssembly:
 
     @staticmethod
     def _row_color(index: int) -> tuple[float, float, float, float]:
-        if index <= 9:
-            return (0.92, 0.96, 1.0, 1.0)  # swept white hair
-        if 10 <= index <= 15:
-            return (0.35, 0.82, 1.0, 1.0)  # exposed Six Eyes
-        if 16 <= index <= 23:
-            return (0.92, 0.91, 0.88, 1.0)  # face and reaching hand
-        return (0.16, 0.25, 0.42, 1.0)  # dark high-collar uniform
+        # The eye band is intentionally cyan to retain Gojo's Six Eyes focal point.
+        if 24 <= index <= 36:
+            return (0.42, 0.82, 1.0, 1.0)
+        if index <= 48:
+            return (0.91, 0.94, 0.98, 1.0)
+        return (0.68, 0.73, 0.82, 1.0)
