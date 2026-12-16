@@ -1,27 +1,24 @@
 # Domain Expansion Simulator
 
-A local keyboard-driven visual experiment built with Panda3D.
+A fullscreen, keyboard-driven Gojo ASCII presentation built with Panda3D.
 
-## Current status
+## Visual direction
 
-- M0: technical specification documented.
-- M1: Panda3D window, dark scene, and terminal-style HUD implemented.
-- M2: Gojo ASCII is generated from the bundled `Assets/Gojo-Attack.jpeg`; local visual acceptance is pending.
-- M3+: not implemented yet.
+- Fullscreen window with a pure black background.
+- Gojo is the only on-screen element; no HUD, title, status panel, or decorative information.
+- The bundled attack reference is converted to ASCII while preserving its source aspect ratio and leaving bright background areas transparent.
+- The character assembles from scattered glyphs.
 
 ## Controls
 
-- `1`: assemble Gojo from scattered ASCII glyphs.
-- `R`: reset the character sequence.
-- `Space`: pause / resume the active assembly.
-- `Esc`: exit.
+- `1`: assemble Gojo.
+- `R`: reset.
+- `Space`: pause / resume assembly.
+- `Esc`: exit fullscreen.
 
 ## Requirements
 
-- Python version supported by the installed Panda3D release.
-- Panda3D and Pillow runtime dependencies from `requirements.txt` (Pillow converts the bundled reference to ASCII at startup).
-
-## Run
+Install the dependencies from `requirements.txt`:
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -37,10 +34,3 @@ python -m unittest discover -s tests -v
 ## Specification
 
 See [Domain Expansion Simulator Technical Specification](docs/domain-expansion-specification.md).
-
-## Development principles
-
-- No external asset upload is required.
-- Character ASCII art and technique effects are authored or generated procedurally.
-- Sequence transitions will be state-validated in M3.
-- Visual animations use delta time and support cleanup, pause, and reset.
