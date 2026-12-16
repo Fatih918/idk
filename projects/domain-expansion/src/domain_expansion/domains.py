@@ -48,6 +48,8 @@ class DomainStructures:
                     Entity(model="cube", position=(x, 0.55, z),
                            scale=(0.16, 2.5, 0.16), color=red)
                 )
+        self.sukuna_ring = Entity(model=make_torus(2.0, 0.025), position=(0, -1.8, 0),
+                                  color=color.rgb(255, 55, 65))
         self.sukuna.extend([
             Entity(model="cube", position=(0, 1.82, 0),
                    scale=(3.2, 0.18, 2.35), color=dark_red),
@@ -55,8 +57,7 @@ class DomainStructures:
                    scale=(2.7, 0.14, 1.9), color=red),
             Entity(model="cube", position=(0, 2.38, 0),
                    scale=(2.0, 0.12, 1.45), color=dark_red),
-            Entity(model=make_torus(2.0, 0.025), position=(0, -1.8, 0),
-                   rotation_x=90, color=color.rgb(255, 55, 65)),
+            self.sukuna_ring,
         ])
 
         # Gojo's domain is represented by layered orbital shells.
@@ -81,6 +82,4 @@ class DomainStructures:
         for index, entity in enumerate(self.gojo):
             entity.rotation_y += (8 + index * 4) * dt
             entity.rotation_x += (3 + index * 2) * dt
-        for index, entity in enumerate(self.sukuna):
-            if entity.model == "torus":
-                entity.rotation_y += (8 + index * 3) * dt
+        self.sukuna_ring.rotation_y += 10 * dt
