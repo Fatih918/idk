@@ -1,37 +1,16 @@
-# Neon Particle Core — Python 3D Animation
+# IDK — Random Projects Playground
 
-A procedural real-time 3D scene built with Python and Ursina Engine.
+A collection of small experiments, prototypes, visual demos, and coding projects. Each experiment lives in its own folder with isolated dependencies and its own README.
 
-## Features
-- Glowing-style energy core with layered spheres
-- Three animated orbital rings
-- Procedurally placed floating particles
-- Camera orbit controls and cinematic movement
-- No external 3D assets required
+## Projects
 
-## Requirements
-- Python 3.10–3.12 recommended
-- A desktop environment with OpenGL support
+| Project | Description | Folder |
+| --- | --- | --- |
+| Domain Expansion Simulator | Interactive Python 3D particle domains: press `X` for Sukuna and `G` for Gojo. Procedural ASCII portraits and geometry; no uploaded assets. | [projects/domain-expansion](projects/domain-expansion/) |
+| Neon Particle Core | Earlier procedural Ursina 3D energy-core experiment. | [projects/neon-particle-core](projects/neon-particle-core/) |
 
-## Run
+## Working on a project
 
-```bash
-python -m venv .venv
-# Windows
-.venv\\Scripts\\activate
-# Linux/macOS
-source .venv/bin/activate
+Open the project's folder and follow its README. Keep dependencies local to that project; avoid adding project-specific packages to the repository root.
 
-pip install -r requirements.txt
-python main.py
-```
-
-## Controls
-- Mouse: orbit camera (hold right mouse button)
-- WASD: move camera
-- Scroll: zoom
-- Space: pause/resume animation
-- R: reset camera
-- Esc: quit
-
-The scene is generated entirely in code; no model downloads are needed.
+New experiments should be added as a new folder under `projects/`.
