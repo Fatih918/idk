@@ -64,8 +64,10 @@ Entity(
 
 particles = DomainParticles()
 structures = DomainStructures()
+structures.set_mode("none")
 
 mode = "sukuna"
+domain_active = False
 elapsed = 0.0
 transition_elapsed = TRANSITION_SECONDS
 paused = False
@@ -85,7 +87,7 @@ character_label = Text(
     color=color.rgb(255, 90, 100),
 )
 domain_label = Text(
-    text=DOMAIN_NAMES[mode],
+    text="SELECT YOUR DOMAIN",
     position=(0, 0.43),
     origin=(0, 0),
     scale=1.35,
@@ -99,7 +101,7 @@ subtitle = Text(
     color=color.rgb(180, 190, 220),
 )
 status = Text(
-    text="DOMAIN ACTIVE  |  SPACE: PAUSE  |  R: RESET CAMERA",
+    text="PRESS X OR G TO OPEN A DOMAIN",
     position=(0, -0.46),
     origin=(0, 0),
     scale=0.68,
@@ -115,12 +117,13 @@ footer = Text(
 
 
 def activate_domain(next_mode: str) -> None:
-    global mode, transition_elapsed
+    global mode, transition_elapsed, domain_active
 
-    if next_mode == mode:
+    if next_mode == mode and domain_active:
         return
 
     mode = next_mode
+    domain_active = True
     transition_elapsed = 0.0
     structures.set_mode(mode)
     particles.set_palette(mode)
@@ -169,8 +172,9 @@ def update() -> None:
     elapsed += dt
     transition_elapsed += dt
 
-    particles.update(mode, elapsed, transition_elapsed)
-    structures.update(dt)
+    if domain_active:
+        particles.update(mode, elapsed, transition_elapsed)
+        structures.update(dt)
 
     # Subtle camera-facing energy pulse; particle motion remains the main effect.
     pulse = 1.0 + math.sin(elapsed * 1.8) * 0.025
