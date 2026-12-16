@@ -6,7 +6,7 @@ A local keyboard-driven visual experiment built with Panda3D.
 
 - M0: technical specification documented.
 - M1: Panda3D window, dark scene, and terminal-style HUD implemented.
-- M2: procedural ASCII Gojo assembly implemented; local visual acceptance is pending.
+- M2: Gojo ASCII is generated from the bundled `Assets/Gojo-Attack.jpeg`; local visual acceptance is pending.
 - M3+: not implemented yet.
 
 ## Controls
@@ -19,7 +19,7 @@ A local keyboard-driven visual experiment built with Panda3D.
 ## Requirements
 
 - Python version supported by the installed Panda3D release.
-- Panda3D runtime dependency from `requirements.txt`.
+- Panda3D and Pillow runtime dependencies from `requirements.txt` (Pillow converts the bundled reference to ASCII at startup).
 
 ## Run
 
