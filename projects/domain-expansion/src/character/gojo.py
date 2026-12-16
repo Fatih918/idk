@@ -11,10 +11,13 @@ from panda3d.core import TextNode
 
 
 ASSET_PATH = Path(__file__).resolve().parents[2] / "Assets" / "Gojo-Attack.jpeg"
-ASCII_ROWS = 140
+ASCII_ROWS = 180
 with Image.open(ASSET_PATH) as _reference_image:
-    ASCII_COLUMNS = max(1, round(ASCII_ROWS * (_reference_image.width / _reference_image.height) / 0.6))
-ASCII_RAMP = "  .,:;irsXA253hMHGS#9B&@"
+    ASCII_COLUMNS = max(
+        1,
+        round(ASCII_ROWS * (_reference_image.width / _reference_image.height) / 0.6),
+    )
+ASCII_RAMP = " .,:;irsXA253hMHGS#9B&@"
 _GLYPHS = " .,:;+=*#%@"
 
 
@@ -30,13 +33,16 @@ class _Row:
 
 
 def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
-    """Convert only strong foreground ink and contours; suppress the textured page."""
+    """Extract dark manga ink and strong subject contours, not the paper texture."""
     with Image.open(path) as source:
         source = ImageOps.exif_transpose(source).convert("RGB")
         sampled = source.resize((ASCII_COLUMNS, ASCII_ROWS), Image.Resampling.LANCZOS)
         gray = ImageOps.grayscale(sampled)
-        edges = gray.filter(ImageFilter.FIND_EDGES)
-        pixels = list(gray.getdata())
+        # Median filtering removes the fine halftone grain that previously filled
+        # the entire rectangular image area with ASCII noise.
+        denoised = gray.filter(ImageFilter.MedianFilter(size=5))
+        edges = denoised.filter(ImageFilter.FIND_EDGES)
+        pixels = list(denoised.getdata())
         edge_pixels = list(edges.getdata())
 
     rows: list[str] = []
@@ -47,19 +53,17 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
             brightness = pixels[index]
             edge = edge_pixels[index]
 
-            # The reference has a grainy grey page. It is not part of the character.
-            # Keep dark ink and strong contours; discard low-contrast paper texture.
-            if brightness >= 178 and edge < 52:
-                chars.append(" ")
-                continue
-            if brightness >= 225 and edge < 90:
+            # Keep dark ink regardless of fill; keep lighter pixels only when
+            # they form a strong contour. Mid-grey page grain is discarded.
+            if brightness <= 145:
+                strength = (145 - brightness) / 145
+            elif brightness <= 225 and edge >= 72:
+                strength = min(0.72, (edge - 60) / 150)
+            else:
                 chars.append(" ")
                 continue
 
-            ink = max(0.0, (190 - brightness) / 190)
-            contour = min(1.0, edge / 150)
-            strength = min(1.0, ink * 0.78 + contour * 0.82)
-            if strength < 0.19:
+            if strength < 0.12:
                 chars.append(" ")
                 continue
 
@@ -75,7 +79,7 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
     return tuple(rows)
 
 
-# The image is bundled locally; no upload or network access is required at runtime.
+# The reference is bundled in the repository; runtime does not need an upload.
 GOJO_ART = image_to_ascii()
 
 
@@ -83,8 +87,7 @@ class GojoAssembly:
     """Low-node-count, deterministic ASCII assembly animation."""
 
     DURATION = 6.4
-    LINE_HEIGHT = 0.0132
-    TEXT_SCALE = 0.0132
+    VIEWPORT_HEIGHT = 1.88
 
     def __init__(self, parent) -> None:
         self.parent = parent
@@ -93,6 +96,8 @@ class GojoAssembly:
         self.active = False
         self.complete = False
         self._rng = random.Random(42)
+        self._line_height = self.VIEWPORT_HEIGHT / len(GOJO_ART)
+        self._text_scale = self._line_height * 1.04
 
     def start(self) -> None:
         self.cleanup()
@@ -101,8 +106,8 @@ class GojoAssembly:
         self.complete = False
         self._rng.seed(42)
 
-        top_z = (len(GOJO_ART) - 1) * self.LINE_HEIGHT / 2 + 0.93
-        estimated_width = max(map(len, GOJO_ART), default=1) * self.TEXT_SCALE * 0.6
+        top_z = self.VIEWPORT_HEIGHT / 2 - self._line_height / 2
+        estimated_width = max(map(len, GOJO_ART), default=1) * self._text_scale * 0.6
         left_x = -estimated_width / 2
 
         for index, line in enumerate(GOJO_ART):
@@ -112,9 +117,9 @@ class GojoAssembly:
             text.setAlign(TextNode.ALeft)
             text.setTextColor(*self._row_color(index))
             node = self.parent.attachNewNode(text)
-            node.setScale(self.TEXT_SCALE)
+            node.setScale(self._text_scale)
 
-            target_z = top_z - index * self.LINE_HEIGHT
+            target_z = top_z - index * self._line_height
             start_x = self._rng.uniform(-1.8, 1.8)
             start_z = self._rng.uniform(-1.0, 1.0)
             node.setPos(start_x, 0, start_z)
@@ -134,8 +139,8 @@ class GojoAssembly:
             z = row.start_z + (row.target_z - row.start_z) * gather
             row.node.setPos(x, 0, z)
 
-            reveal_start = 1.0 + (index / max(1, len(self.rows) - 1)) * 3.3
-            reveal = self._smoothstep(reveal_start, reveal_start + 0.72, t)
+            reveal_start = 0.7 + (index / max(1, len(self.rows) - 1)) * 3.5
+            reveal = self._smoothstep(reveal_start, reveal_start + 0.65, t)
             visible = int(len(row.target) * reveal)
             row.node.node().setText(row.target[:visible] + row.noise[visible:])
 
@@ -183,9 +188,9 @@ class GojoAssembly:
 
     @staticmethod
     def _row_color(index: int) -> tuple[float, float, float, float]:
-        # Gojo's eyes sit below the hairline in the attack reference.
-        if 48 <= index <= 66:
+        # Cyan is reserved for the eye region; remaining lines stay monochrome.
+        eye_start = int(ASCII_ROWS * 0.37)
+        eye_end = int(ASCII_ROWS * 0.53)
+        if eye_start <= index <= eye_end:
             return (0.42, 0.82, 1.0, 1.0)
-        if index <= 76:
-            return (0.91, 0.94, 0.98, 1.0)
-        return (0.68, 0.73, 0.82, 1.0)
+        return (0.91, 0.94, 0.98, 1.0)
