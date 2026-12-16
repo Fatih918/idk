@@ -1,1 +1,0 @@
-"""Domain Expansion Simulator package."""
