@@ -15,15 +15,13 @@ A procedural real-time 3D scene built with Python and Ursina Engine.
 
 ## Run
 
-```bash
-python -m venv .venv
-# Windows
-.venv\\Scripts\\activate
-# Linux/macOS
-source .venv/bin/activate
+Run these commands from the repository root:
 
-pip install -r requirements.txt
+```powershell
 cd projects/neon-particle-core
+python -m venv .venv
+.venv\Scripts\activate
+python -m pip install -r requirements.txt
 python main.py
 ```
 
