@@ -81,7 +81,8 @@ class GojoAssembly:
             bounds = text.getTightBounds()
             center_x = (bounds[0].x + bounds[1].x) / 2 if bounds else 0.0
             target_x = -center_x * self._text_scale
-            text.setText(self._randomized(line))
+            noise = self._randomized(line)
+            text.setText(noise)
             text.setTextColor(*self._row_color(index))
             node = self.parent.attachNewNode(text)
             node.setScale(self._text_scale)
@@ -91,7 +92,7 @@ class GojoAssembly:
             start_z = self._rng.uniform(-1.0, 1.0)
             node.setPos(start_x, 0, start_z)
             self.rows.append(
-                _Row(node, line, target_x, target_z, start_x, start_z, line)
+                _Row(node, line, target_x, target_z, start_x, start_z, noise)
             )
 
     def update(self, dt: float) -> None:
