@@ -11,7 +11,7 @@ from panda3d.core import TextNode
 
 
 ASSET_PATH = Path(__file__).resolve().parents[2] / "Assets" / "Gojo-Attack.jpeg"
-ASCII_ROWS = 180
+ASCII_ROWS = 150
 with Image.open(ASSET_PATH) as _reference_image:
     ASCII_COLUMNS = max(
         1,
@@ -33,16 +33,16 @@ class _Row:
 
 
 def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
-    """Extract dark manga ink and strong subject contours, not the paper texture."""
+    """Convert the reference into clean line-art ASCII while suppressing manga halftone."""
     with Image.open(path) as source:
         source = ImageOps.exif_transpose(source).convert("RGB")
+        # Remove halftone at source resolution BEFORE reducing the image.
+        source = source.filter(ImageFilter.GaussianBlur(radius=3.2))
         sampled = source.resize((ASCII_COLUMNS, ASCII_ROWS), Image.Resampling.LANCZOS)
         gray = ImageOps.grayscale(sampled)
-        # Median filtering removes the fine halftone grain that previously filled
-        # the entire rectangular image area with ASCII noise.
-        denoised = gray.filter(ImageFilter.MedianFilter(size=5))
-        edges = denoised.filter(ImageFilter.FIND_EDGES)
-        pixels = list(denoised.getdata())
+        gray = ImageOps.autocontrast(gray, cutoff=2)
+        edges = gray.filter(ImageFilter.FIND_EDGES)
+        gray_pixels = list(gray.getdata())
         edge_pixels = list(edges.getdata())
 
     rows: list[str] = []
@@ -50,32 +50,22 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
         chars: list[str] = []
         for x in range(ASCII_COLUMNS):
             index = y * ASCII_COLUMNS + x
-            brightness = pixels[index]
+            brightness = gray_pixels[index]
             edge = edge_pixels[index]
 
-            # Keep dark ink regardless of fill; keep lighter pixels only when
-            # they form a strong contour. Mid-grey page grain is discarded.
-            if brightness <= 145:
-                strength = (145 - brightness) / 145
-            elif brightness <= 225 and edge >= 72:
-                strength = min(0.72, (edge - 60) / 150)
-            else:
+            ink_strength = max(0.0, (132 - brightness) / 132)
+            edge_strength = max(0.0, (edge - 48) / 190)
+            strength = max(ink_strength * 0.92, edge_strength * 0.82)
+            if strength < 0.20:
                 chars.append(" ")
                 continue
 
-            if strength < 0.12:
-                chars.append(" ")
-                continue
-
-            ramp_index = max(
-                1,
-                min(
-                    len(ASCII_RAMP) - 1,
-                    round(strength * (len(ASCII_RAMP) - 1)),
-                ),
+            ramp_index = min(
+                len(ASCII_RAMP) - 1,
+                max(1, round(strength * (len(ASCII_RAMP) - 1))),
             )
             chars.append(ASCII_RAMP[ramp_index])
-        rows.append("".join(chars).rstrip())
+        rows.append("".join(chars))
     return tuple(rows)
 
 
@@ -87,7 +77,7 @@ class GojoAssembly:
     """Low-node-count, deterministic ASCII assembly animation."""
 
     DURATION = 6.4
-    VIEWPORT_HEIGHT = 1.88
+    VIEWPORT_HEIGHT = 1.68
 
     def __init__(self, parent) -> None:
         self.parent = parent
