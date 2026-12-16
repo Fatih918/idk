@@ -12,6 +12,8 @@ from panda3d.core import TextNode
 
 ASSET_PATH = Path(__file__).resolve().parents[2] / "Assets" / "Gojo-Attack.jpeg"
 ASCII_ROWS = 140
+with Image.open(ASSET_PATH) as _reference_image:
+    ASCII_COLUMNS = max(1, round(ASCII_ROWS * (_reference_image.width / _reference_image.height) / 0.6))
 ASCII_RAMP = "  .,:;irsXA253hMHGS#9B&@"
 _GLYPHS = " .,:;+=*#%@"
 
@@ -32,8 +34,7 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
     with Image.open(path) as source:
         source = ImageOps.exif_transpose(source).convert("RGB")
         # Terminal glyphs are roughly 0.6 as wide as they are tall.
-        columns = max(1, round(ASCII_ROWS * (source.width / source.height) / 0.6))
-        sampled = source.resize((columns, ASCII_ROWS), Image.Resampling.LANCZOS)
+        sampled = source.resize((ASCII_COLUMNS, ASCII_ROWS), Image.Resampling.LANCZOS)
         gray = ImageOps.grayscale(sampled)
         edges = gray.filter(ImageFilter.FIND_EDGES)
         pixels = list(gray.getdata())
@@ -42,8 +43,8 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
     rows: list[str] = []
     for y in range(ASCII_ROWS):
         chars: list[str] = []
-        for x in range(columns):
-            index = y * columns + x
+        for x in range(ASCII_COLUMNS):
+            index = y * ASCII_COLUMNS + x
             brightness = pixels[index]
             edge = edge_pixels[index]
 
