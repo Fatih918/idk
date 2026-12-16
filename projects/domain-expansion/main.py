@@ -1,178 +1,83 @@
-from __future__ import annotations
-
-import math
-import sys
-from pathlib import Path
-
-from ursina import (
-    AmbientLight,
-    DirectionalLight,
-    Entity,
-    PointLight,
-    Text,
-    Ursina,
-    Vec3,
-    camera,
-    color,
-    time,
-    window,
-)
-
-ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "src"))
-
-from domain_expansion.ascii_art import CHARACTER_NAMES, DOMAIN_NAMES, PORTRAITS
-from domain_expansion.domains import DomainStructures
-from domain_expansion.particles import DomainParticles
-from settings import TRANSITION_SECONDS, WINDOW_SIZE
-
+from ursina import Ursina, Entity, Text, camera, color, window, Vec3
 
 app = Ursina()
-window.title = "DOMAIN EXPANSION // Python Particle Lab"
+window.title = "DOMAIN EXPANSION // Render Recovery"
 window.borderless = False
 window.fullscreen = False
-window.size = WINDOW_SIZE
-window.color = color.rgb(3, 4, 12)
+window.size = (1200, 680)
+window.color = color.rgb(8, 10, 24)
 window.exit_button.visible = False
 window.fps_counter.enabled = True
 
-AmbientLight(color=color.rgb(115, 120, 165))
-key_light = DirectionalLight()
-key_light.look_at(Vec3(1, -2, -1))
-domain_light = PointLight(parent=Entity(position=(0, 2, -3)), color=color.rgb(255, 55, 65))
-
-camera.position = (0, 2.0, -15)
+camera.position = (0, 0, -10)
 camera.look_at(Vec3(0, 0, 0))
-camera.fov = 70
 
-# A dark circular platform gives the particle field a visual anchor.
-Entity(
+# Known-good baseline: keep the first frame independent from custom meshes,
+# lights, particle pools, and external model names.
+platform = Entity(
     model="cube",
-    position=(0, -3.7, 0),
-    scale=(11, 0.18, 11),
-    color=color.rgb(9, 10, 22),
+    position=(0, -2.5, 0),
+    scale=(8, 0.2, 4),
+    color=color.rgb(25, 28, 48),
 )
 
-particles = DomainParticles()
-structures = DomainStructures()
-structures.set_mode("none")
+core = Entity(
+    model="cube",
+    position=(0, 0, 0),
+    scale=1.5,
+    color=color.rgb(190, 25, 45),
+)
 
-mode = "sukuna"
-domain_active = False
-elapsed = 0.0
-transition_elapsed = TRANSITION_SECONDS
-paused = False
-
-portrait = Text(
-    text=PORTRAITS[mode],
-    position=(-0.86, 0.30),
-    origin=(-0.5, 0.5),
-    scale=0.55,
-    color=color.rgb(255, 105, 110),
+title = Text(
+    text="DOMAIN EXPANSION",
+    position=(-0.35, 0.42),
+    scale=1.5,
+    color=color.white,
 )
-character_label = Text(
-    text=CHARACTER_NAMES[mode],
-    position=(-0.86, -0.13),
-    origin=(-0.5, 0),
-    scale=0.9,
-    color=color.rgb(255, 90, 100),
-)
-domain_label = Text(
-    text="SELECT YOUR DOMAIN",
-    position=(0, 0.43),
-    origin=(0, 0),
-    scale=1.35,
-    color=color.rgb(255, 70, 80),
-)
-subtitle = Text(
-    text="X  SUKUNA     /     G  GOJO",
-    position=(0, 0.37),
-    origin=(0, 0),
-    scale=0.72,
-    color=color.rgb(180, 190, 220),
+hint = Text(
+    text="X: SUKUNA    G: GOJO    R: RESET    ESC: EXIT",
+    position=(-0.42, 0.34),
+    scale=0.8,
+    color=color.azure,
 )
 status = Text(
-    text="PRESS X OR G TO OPEN A DOMAIN",
-    position=(0, -0.46),
-    origin=(0, 0),
-    scale=0.68,
-    color=color.rgb(145, 155, 185),
-)
-footer = Text(
-    text="PROCEDURAL 3D PARTICLES  //  NO EXTERNAL ASSETS",
-    position=(0, -0.485),
-    origin=(0, 0),
-    scale=0.55,
-    color=color.rgb(90, 105, 140),
+    text="RENDER RECOVERY MODE",
+    position=(-0.22, -0.42),
+    scale=0.9,
+    color=color.white,
 )
 
-
-def activate_domain(next_mode: str) -> None:
-    global mode, transition_elapsed, domain_active
-
-    if next_mode == mode and domain_active:
-        return
-
-    mode = next_mode
-    domain_active = True
-    transition_elapsed = 0.0
-    structures.set_mode(mode)
-    particles.set_palette(mode)
-
-    if mode == "sukuna":
-        portrait.color = color.rgb(255, 105, 110)
-        character_label.color = color.rgb(255, 90, 100)
-        domain_label.color = color.rgb(255, 70, 80)
-        subtitle.text = "X  SUKUNA     /     G  GOJO"
-        domain_light.color = color.rgb(255, 55, 65)
-    else:
-        portrait.color = color.rgb(145, 190, 255)
-        character_label.color = color.rgb(125, 175, 255)
-        domain_label.color = color.rgb(130, 170, 255)
-        domain_light.color = color.rgb(95, 145, 255)
-        subtitle.text = "X  SUKUNA     /     G  GOJO"
-
-    portrait.text = PORTRAITS[mode]
-    character_label.text = CHARACTER_NAMES[mode]
-    domain_label.text = DOMAIN_NAMES[mode]
-    status.text = "DOMAIN EXPANSION ACTIVATED"
+mode = "idle"
+elapsed = 0.0
 
 
-def input(key: str) -> None:
-    global paused
-
-    if key == "escape":
-        app.quit()
-    elif key == "x":
-        activate_domain("sukuna")
+def input(key):
+    global mode
+    if key == "x":
+        mode = "sukuna"
+        core.color = color.rgb(255, 35, 45)
+        core.scale = (1.5, 2.2, 1.5)
+        status.text = "SUKUNA // MALEVOLENT SHRINE"
     elif key == "g":
-        activate_domain("gojo")
-    elif key == "space":
-        paused = not paused
-        status.text = "ANIMATION PAUSED" if paused else "DOMAIN ACTIVE"
+        mode = "gojo"
+        core.color = color.rgb(70, 170, 255)
+        core.scale = 2.0
+        status.text = "GOJO // UNLIMITED VOID"
     elif key == "r":
-        camera.position = (0, 2.0, -15)
+        mode = "idle"
+        core.color = color.rgb(190, 25, 45)
+        core.scale = 1.5
+        status.text = "RENDER RECOVERY MODE"
+        camera.position = (0, 0, -10)
         camera.look_at(Vec3(0, 0, 0))
+    elif key == "escape":
+        app.quit()
 
 
-def update() -> None:
-    global elapsed, transition_elapsed
-
-    if paused:
-        return
-
-    dt = time.dt
-    elapsed += dt
-    transition_elapsed += dt
-
-    if domain_active:
-        particles.update(mode, elapsed, transition_elapsed)
-        structures.update(dt)
-
-    # Subtle camera-facing energy pulse; particle motion remains the main effect.
-    pulse = 1.0 + math.sin(elapsed * 1.8) * 0.025
-    for entity in structures.gojo:
-        entity.scale = pulse
+def update():
+    global elapsed
+    elapsed += 1
+    core.rotation_y += 25 * (1 / 60)
 
 
 if __name__ == "__main__":
