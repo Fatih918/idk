@@ -51,7 +51,6 @@ class SimulatorApp(ShowBase):
         )
         status.setAlign(TextNode.ALeft)
         status.setTextColor(0.78, 0.82, 0.9, 1.0)
-        status.setLineHeight(1.35)
         status_path = self.aspect2d.attachNewNode(status)
         status_path.setScale(0.038)
         status_path.setPos(-1.22, 0, 0.62)
