@@ -1,7 +1,9 @@
-from ursina import Ursina, Entity, Text, camera, color, window, Vec3
+from ursina import (
+    Ursina, Entity, Text, camera, color, window, Vec3, time, application
+)
 
 app = Ursina()
-window.title = "DOMAIN EXPANSION // Render Recovery"
+window.title = "DOMAIN EXPANSION // Hollow Purple"
 window.borderless = False
 window.fullscreen = False
 window.size = (1200, 680)
@@ -12,8 +14,6 @@ window.fps_counter.enabled = True
 camera.position = (0, 0, -10)
 camera.look_at(Vec3(0, 0, 0))
 
-# Known-good baseline: keep the first frame independent from custom meshes,
-# lights, particle pools, and external model names.
 platform = Entity(
     model="cube",
     position=(0, -2.5, 0),
@@ -21,11 +21,27 @@ platform = Entity(
     color=color.rgb(25, 28, 48),
 )
 
-core = Entity(
+# Sukuna placeholder remains available on X.
+sukuna_core = Entity(
     model="cube",
     position=(0, 0, 0),
     scale=1.5,
     color=color.rgb(190, 25, 45),
+)
+
+# Gojo's Hollow Purple: a single procedural energy orb, hidden until G is pressed.
+hollow_purple = Entity(
+    model="sphere",
+    position=(0, 0, 0),
+    scale=2.0,
+    color=color.rgb(155, 55, 255),
+    enabled=False,
+)
+purple_inner = Entity(
+    parent=hollow_purple,
+    model="sphere",
+    scale=0.62,
+    color=color.rgb(220, 185, 255),
 )
 
 title = Text(
@@ -35,14 +51,14 @@ title = Text(
     color=color.white,
 )
 hint = Text(
-    text="X: SUKUNA    G: GOJO    R: RESET    ESC: EXIT",
-    position=(-0.42, 0.34),
+    text="X: SUKUNA    G: HOLLOW PURPLE    R: RESET    ESC: EXIT",
+    position=(-0.48, 0.34),
     scale=0.8,
     color=color.azure,
 )
 status = Text(
-    text="RENDER RECOVERY MODE",
-    position=(-0.22, -0.42),
+    text="PRESS G TO SUMMON HOLLOW PURPLE",
+    position=(-0.30, -0.42),
     scale=0.9,
     color=color.white,
 )
@@ -53,31 +69,37 @@ elapsed = 0.0
 
 def input(key):
     global mode
+
     if key == "x":
         mode = "sukuna"
-        core.color = color.rgb(255, 35, 45)
-        core.scale = (1.5, 2.2, 1.5)
+        sukuna_core.enabled = True
+        hollow_purple.enabled = False
         status.text = "SUKUNA // MALEVOLENT SHRINE"
     elif key == "g":
-        mode = "gojo"
-        core.color = color.rgb(70, 170, 255)
-        core.scale = 2.0
-        status.text = "GOJO // UNLIMITED VOID"
+        mode = "hollow_purple"
+        sukuna_core.enabled = False
+        hollow_purple.enabled = True
+        status.text = "GOJO // HOLLOW PURPLE"
     elif key == "r":
         mode = "idle"
-        core.color = color.rgb(190, 25, 45)
-        core.scale = 1.5
-        status.text = "RENDER RECOVERY MODE"
+        sukuna_core.enabled = True
+        hollow_purple.enabled = False
+        status.text = "PRESS G TO SUMMON HOLLOW PURPLE"
         camera.position = (0, 0, -10)
         camera.look_at(Vec3(0, 0, 0))
     elif key == "escape":
-        app.quit()
+        application.quit()
 
 
 def update():
     global elapsed
-    elapsed += 1
-    core.rotation_y += 25 * (1 / 60)
+    elapsed += time.dt
+
+    if mode == "hollow_purple":
+        pulse = 2.0 + 0.08 * __import__("math").sin(elapsed * 3.0)
+        hollow_purple.scale = pulse
+        hollow_purple.rotation_y += 35 * time.dt
+        hollow_purple.rotation_x += 18 * time.dt
 
 
 if __name__ == "__main__":
