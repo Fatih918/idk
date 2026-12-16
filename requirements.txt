@@ -1,0 +1,2 @@
+# Runtime dependency
+panda3d>=1.10.15,<1.11
