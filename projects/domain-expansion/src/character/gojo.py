@@ -105,8 +105,9 @@ _RAW_GOJO = r"""
             '-.______.-'                 '-.______.-'
 """
 GOJO_ART = tuple(line.rstrip() for line in _RAW_GOJO.strip("\n").splitlines())
-ASCII_ROWS = len(GOJO_ART)
 ASCII_COLUMNS = max(len(line) for line in GOJO_ART)
+GOJO_ART = tuple(line.ljust(ASCII_COLUMNS) for line in GOJO_ART)
+ASCII_ROWS = len(GOJO_ART)
 _GLYPHS = ".,:;+=*#%@"
 
 
