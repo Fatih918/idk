@@ -1,4 +1,4 @@
-"""Fullscreen black-canvas Panda3D presentation for the Gojo ASCII sequence."""
+"""Windowed black-canvas Panda3D presentation for the Gojo ASCII sequence."""
 
 from direct.showbase.ShowBase import ShowBase
 from panda3d.core import ClockObject, WindowProperties, loadPrcFileData
@@ -12,7 +12,9 @@ loadPrcFileData(
     "\n".join(
         (
             f"window-title {WINDOW_TITLE}",
-            "fullscreen true",
+            "fullscreen false",
+            "win-size 1280 720",
+            "win-fixed-size false",
             "sync-video true",
             "show-frame-rate-meter false",
             "cursor-hidden true",
@@ -23,7 +25,7 @@ loadPrcFileData(
 
 
 class SimulatorApp(ShowBase):
-    """Minimal fullscreen scene: black background and Gojo only."""
+    """Minimal resizable window: black background and Gojo only."""
 
     def __init__(self) -> None:
         super().__init__()
