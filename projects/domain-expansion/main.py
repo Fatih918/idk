@@ -7,10 +7,8 @@ from pathlib import Path
 from ursina import (
     AmbientLight,
     DirectionalLight,
-    EditorCamera,
     Entity,
     PointLight,
-    Sky,
     Text,
     Ursina,
     Vec3,
@@ -38,7 +36,6 @@ window.color = color.rgb(3, 4, 12)
 window.exit_button.visible = False
 window.fps_counter.enabled = True
 
-Sky(color=color.rgb(3, 4, 12))
 AmbientLight(color=color.rgb(115, 120, 165))
 key_light = DirectionalLight()
 key_light.look_at(Vec3(1, -2, -1))
@@ -46,7 +43,7 @@ domain_light = PointLight(parent=Entity(position=(0, 2, -3)), color=color.rgb(25
 
 camera.position = (0, 2.0, -15)
 camera.look_at(Vec3(0, 0, 0))
-EditorCamera()
+camera.fov = 70
 
 # A dark circular platform gives the particle field a visual anchor.
 Entity(
