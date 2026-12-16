@@ -51,6 +51,7 @@ class _Row:
     start_x: float
     start_z: float
     color: tuple[float, float, float, float]
+    noise: str
 
 
 class GojoAssembly:
@@ -81,7 +82,8 @@ class GojoAssembly:
 
         for index, line in enumerate(GOJO_ART):
             text = TextNode(f"gojo-ascii-row-{index}")
-            text.setText(self._randomized(line))
+            noise = self._randomized(line)
+            text.setText(noise)
             text.setAlign(TextNode.ALeft)
             text.setTextColor(*self._row_color(index))
             path = self.parent.attachNewNode(text)
@@ -102,6 +104,7 @@ class GojoAssembly:
                     start_x=start_x,
                     start_z=start_z,
                     color=self._row_color(index),
+                    noise=noise,
                 )
             )
 
@@ -125,7 +128,7 @@ class GojoAssembly:
             visible = int(len(row.target) * reveal)
             if visible < len(row.target):
                 row.node.node().setText(
-                    row.target[:visible] + self._randomized(row.target[visible:])
+                    row.target[:visible] + row.noise[visible:]
                 )
             else:
                 row.node.node().setText(row.target)
