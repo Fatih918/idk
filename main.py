@@ -15,7 +15,7 @@ from ursina import (
     Ursina,
     Vec3,
     color,
-    held_keys,
+    camera,
     time,
     window,
 )
@@ -170,12 +170,6 @@ grid = Entity(
     position=(0, -4.2, 0),
     rotation_x=0,
     color=color.rgb(8, 13, 29),
-)
-grid_grid = Entity(
-    model="grid",
-    scale=32,
-    position=(0, -4.18, 0),
-    color=color.rgba(35, 95, 145, 90),
 )
 
 
