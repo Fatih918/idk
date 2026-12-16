@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import math
-import os
 import sys
 from pathlib import Path
 
@@ -43,7 +42,7 @@ Sky(color=color.rgb(3, 4, 12))
 AmbientLight(color=color.rgb(115, 120, 165))
 key_light = DirectionalLight()
 key_light.look_at(Vec3(1, -2, -1))
-PointLight(parent=Entity(position=(0, 2, -3)), color=color.rgb(255, 55, 65))
+domain_light = PointLight(parent=Entity(position=(0, 2, -3)), color=color.rgb(255, 55, 65))
 
 camera.position = (0, 2.0, -15)
 camera.look_at(Vec3(0, 0, 0))
@@ -131,11 +130,12 @@ def activate_domain(next_mode: str) -> None:
         character_label.color = color.rgb(255, 90, 100)
         domain_label.color = color.rgb(255, 70, 80)
         subtitle.text = "X  SUKUNA     /     G  GOJO"
-        PointLight(color=color.rgb(255, 55, 65), position=(0, 1, -2))
+        domain_light.color = color.rgb(255, 55, 65)
     else:
         portrait.color = color.rgb(145, 190, 255)
         character_label.color = color.rgb(125, 175, 255)
         domain_label.color = color.rgb(130, 170, 255)
+        domain_light.color = color.rgb(95, 145, 255)
         subtitle.text = "X  SUKUNA     /     G  GOJO"
 
     portrait.text = PORTRAITS[mode]
