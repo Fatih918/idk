@@ -47,16 +47,10 @@ camera.fov = 70
 
 # A dark circular platform gives the particle field a visual anchor.
 Entity(
-    model="cylinder",
+    model="cube",
     position=(0, -3.7, 0),
     scale=(11, 0.18, 11),
     color=color.rgb(9, 10, 22),
-)
-Entity(
-    model="plane",
-    position=(0, -3.82, 0),
-    scale=45,
-    color=color.rgb(5, 6, 14),
 )
 
 particles = DomainParticles()
@@ -147,7 +141,9 @@ def activate_domain(next_mode: str) -> None:
 def input(key: str) -> None:
     global paused
 
-    if key == "x":
+    if key == "escape":
+        application.quit()
+    elif key == "x":
         activate_domain("sukuna")
     elif key == "g":
         activate_domain("gojo")
