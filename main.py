@@ -34,10 +34,10 @@ window.exit_button.visible = False
 window.fps_counter.enabled = True
 
 Sky(color=color.rgb(5, 7, 18))
-AmbientLight(color=color.rgba(100, 115, 170, 0.35))
+AmbientLight(color=color.rgb(100, 115, 170))
 sun = DirectionalLight()
 sun.look_at(Vec3(1, -2, -1))
-PointLight(parent=Entity(position=(0, 2, -2)), color=color.rgba(60, 170, 255, 2))
+PointLight(parent=Entity(position=(0, 2, -2)), color=color.rgb(60, 170, 255))
 
 camera.position = (0, 2.2, -14)
 camera.look_at(Vec3(0, 0, 0))
@@ -96,7 +96,7 @@ inner_core = Entity(
     scale=0.72,
     color=color.rgb(115, 225, 255),
 )
-core_light = PointLight(parent=core_rig, color=color.rgba(50, 155, 255, 2.5))
+core_light = PointLight(parent=core_rig, color=color.rgb(50, 155, 255))
 core_light.position = (0, 0, 0)
 
 # Fine latitude/longitude lines give the core a technical, sci-fi surface.
