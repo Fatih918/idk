@@ -11,9 +11,9 @@ from panda3d.core import TextNode
 
 
 ASSET_PATH = Path(__file__).resolve().parents[2] / "Assets" / "Gojo-Attack.jpeg"
-ASCII_COLUMNS = 112
-ASCII_ROWS = 100
+ASCII_ROWS = 140
 ASCII_RAMP = "  .,:;irsXA253hMHGS#9B&@"
+_GLYPHS = " .,:;+=*#%@"
 
 
 @dataclass
@@ -28,11 +28,12 @@ class _Row:
 
 
 def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
-    """Convert the bundled attack reference into a compact, colored ASCII grid."""
+    """Convert the bundled attack reference to aspect-correct ASCII with a black-keyed background."""
     with Image.open(path) as source:
         source = ImageOps.exif_transpose(source).convert("RGB")
-        # Text glyphs are taller than they are wide; compensate when sampling.
-        aspect = source.width / max(1, source.height)\n        columns = max(1, round(ASCII_ROWS * aspect / 0.6))\n        sampled = source.resize((columns, ASCII_ROWS), Image.Resampling.LANCZOS)
+        # Terminal glyphs are roughly 0.6 as wide as they are tall.
+        columns = max(1, round(ASCII_ROWS * (source.width / source.height) / 0.6))
+        sampled = source.resize((columns, ASCII_ROWS), Image.Resampling.LANCZOS)
         gray = ImageOps.grayscale(sampled)
         edges = gray.filter(ImageFilter.FIND_EDGES)
         pixels = list(gray.getdata())
@@ -40,32 +41,40 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
 
     rows: list[str] = []
     for y in range(ASCII_ROWS):
-        chars = []
-        for x in range(ASCII_COLUMNS):
-            index = y * ASCII_COLUMNS + x
-            # Edge energy preserves the spiky hair, eye contours, fingers and folds.
-            brightness = pixels[index]\n            edge = edge_pixels[index]\n            if brightness >= 238 and edge <= 28:\n                chars.append(" ")\n                continue\n            darkness = (255 - brightness) * 0.58 + edge * 0.72
+        chars: list[str] = []
+        for x in range(columns):
+            index = y * columns + x
+            brightness = pixels[index]
+            edge = edge_pixels[index]
+
+            # Remove the near-white page/background while retaining drawn contours.
+            if brightness >= 238 and edge <= 28:
+                chars.append(" ")
+                continue
+
+            darkness = (255 - brightness) * 0.58 + edge * 0.72
             ramp_index = max(
                 0,
-                min(len(ASCII_RAMP) - 1, round(darkness / 255 * (len(ASCII_RAMP) - 1))),
+                min(
+                    len(ASCII_RAMP) - 1,
+                    round(darkness / 255 * (len(ASCII_RAMP) - 1)),
+                ),
             )
             chars.append(ASCII_RAMP[ramp_index])
         rows.append("".join(chars))
     return tuple(rows)
 
 
-# Generated from Assets/Gojo-Attack.jpeg at runtime; the image is bundled in the repo.
+# The image is bundled locally; no upload or network access is required at runtime.
 GOJO_ART = image_to_ascii()
-_GLYPHS = " .,:;+=*#%@"
 
 
 class GojoAssembly:
     """Low-node-count, deterministic ASCII assembly animation."""
 
     DURATION = 6.4
-    LINE_HEIGHT = 0.0168
-    TEXT_SCALE = 0.025
-    LEFT_X = -0.84
+    LINE_HEIGHT = 0.0132
+    TEXT_SCALE = 0.0132
 
     def __init__(self, parent) -> None:
         self.parent = parent
@@ -82,7 +91,10 @@ class GojoAssembly:
         self.complete = False
         self._rng.seed(42)
 
-        top_z = (len(GOJO_ART) - 1) * self.LINE_HEIGHT / 2 + 0.93\n        estimated_width = max(map(len, GOJO_ART), default=1) * self.TEXT_SCALE * 0.6\n        left_x = -estimated_width / 2
+        top_z = (len(GOJO_ART) - 1) * self.LINE_HEIGHT / 2 + 0.93
+        estimated_width = max(map(len, GOJO_ART), default=1) * self.TEXT_SCALE * 0.6
+        left_x = -estimated_width / 2
+
         for index, line in enumerate(GOJO_ART):
             text = TextNode(f"gojo-ascii-row-{index}")
             noise = self._randomized(line)
@@ -161,9 +173,9 @@ class GojoAssembly:
 
     @staticmethod
     def _row_color(index: int) -> tuple[float, float, float, float]:
-        # The eye band is intentionally cyan to retain Gojo's Six Eyes focal point.
-        if 19 <= index <= 28:
+        # Gojo's eyes sit below the hairline in the attack reference.
+        if 30 <= index <= 43:
             return (0.42, 0.82, 1.0, 1.0)
-        if index <= 48:
+        if index <= 62:
             return (0.91, 0.94, 0.98, 1.0)
         return (0.68, 0.73, 0.82, 1.0)
