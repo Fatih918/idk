@@ -32,7 +32,7 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
     with Image.open(path) as source:
         source = ImageOps.exif_transpose(source).convert("RGB")
         # Text glyphs are taller than they are wide; compensate when sampling.
-        sampled = source.resize((ASCII_COLUMNS, ASCII_ROWS), Image.Resampling.LANCZOS)
+        aspect = source.width / max(1, source.height)\n        columns = max(1, round(ASCII_ROWS * aspect / 0.6))\n        sampled = source.resize((columns, ASCII_ROWS), Image.Resampling.LANCZOS)
         gray = ImageOps.grayscale(sampled)
         edges = gray.filter(ImageFilter.FIND_EDGES)
         pixels = list(gray.getdata())
@@ -44,7 +44,7 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
         for x in range(ASCII_COLUMNS):
             index = y * ASCII_COLUMNS + x
             # Edge energy preserves the spiky hair, eye contours, fingers and folds.
-            darkness = (255 - pixels[index]) * 0.58 + edge_pixels[index] * 0.72
+            brightness = pixels[index]\n            edge = edge_pixels[index]\n            if brightness >= 238 and edge <= 28:\n                chars.append(" ")\n                continue\n            darkness = (255 - brightness) * 0.58 + edge * 0.72
             ramp_index = max(
                 0,
                 min(len(ASCII_RAMP) - 1, round(darkness / 255 * (len(ASCII_RAMP) - 1))),
@@ -82,7 +82,7 @@ class GojoAssembly:
         self.complete = False
         self._rng.seed(42)
 
-        top_z = (len(GOJO_ART) - 1) * self.LINE_HEIGHT / 2 + 0.84
+        top_z = (len(GOJO_ART) - 1) * self.LINE_HEIGHT / 2 + 0.93\n        estimated_width = max(map(len, GOJO_ART), default=1) * self.TEXT_SCALE * 0.6\n        left_x = -estimated_width / 2
         for index, line in enumerate(GOJO_ART):
             text = TextNode(f"gojo-ascii-row-{index}")
             noise = self._randomized(line)
@@ -97,7 +97,7 @@ class GojoAssembly:
             start_z = self._rng.uniform(-1.0, 1.0)
             node.setPos(start_x, 0, start_z)
             self.rows.append(
-                _Row(node, line, self.LEFT_X, target_z, start_x, start_z, noise)
+                _Row(node, line, left_x, target_z, start_x, start_z, noise)
             )
 
     def update(self, dt: float) -> None:
