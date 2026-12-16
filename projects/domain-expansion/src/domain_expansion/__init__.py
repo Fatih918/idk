@@ -1,1 +1,0 @@
-"""Procedural domain expansion visualizer."""
