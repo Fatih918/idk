@@ -162,7 +162,7 @@ class GojoAssembly:
     @staticmethod
     def _row_color(index: int) -> tuple[float, float, float, float]:
         # The eye band is intentionally cyan to retain Gojo's Six Eyes focal point.
-        if 24 <= index <= 36:
+        if 19 <= index <= 28:
             return (0.42, 0.82, 1.0, 1.0)
         if index <= 48:
             return (0.91, 0.94, 0.98, 1.0)
