@@ -142,7 +142,7 @@ def input(key: str) -> None:
     global paused
 
     if key == "escape":
-        application.quit()
+        app.quit()
     elif key == "x":
         activate_domain("sukuna")
     elif key == "g":
