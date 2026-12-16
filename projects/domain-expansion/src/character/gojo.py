@@ -30,10 +30,9 @@ class _Row:
 
 
 def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
-    """Convert the bundled attack reference to aspect-correct ASCII with a black-keyed background."""
+    """Convert only strong foreground ink and contours; suppress the textured page."""
     with Image.open(path) as source:
         source = ImageOps.exif_transpose(source).convert("RGB")
-        # Terminal glyphs are roughly 0.6 as wide as they are tall.
         sampled = source.resize((ASCII_COLUMNS, ASCII_ROWS), Image.Resampling.LANCZOS)
         gray = ImageOps.grayscale(sampled)
         edges = gray.filter(ImageFilter.FIND_EDGES)
@@ -48,21 +47,31 @@ def image_to_ascii(path: Path = ASSET_PATH) -> tuple[str, ...]:
             brightness = pixels[index]
             edge = edge_pixels[index]
 
-            # Remove the near-white page/background while retaining drawn contours.
-            if brightness >= 238 and edge <= 28:
+            # The reference has a grainy grey page. It is not part of the character.
+            # Keep dark ink and strong contours; discard low-contrast paper texture.
+            if brightness >= 178 and edge < 52:
+                chars.append(" ")
+                continue
+            if brightness >= 225 and edge < 90:
                 chars.append(" ")
                 continue
 
-            darkness = (255 - brightness) * 0.58 + edge * 0.72
+            ink = max(0.0, (190 - brightness) / 190)
+            contour = min(1.0, edge / 150)
+            strength = min(1.0, ink * 0.78 + contour * 0.82)
+            if strength < 0.19:
+                chars.append(" ")
+                continue
+
             ramp_index = max(
-                0,
+                1,
                 min(
                     len(ASCII_RAMP) - 1,
-                    round(darkness / 255 * (len(ASCII_RAMP) - 1)),
+                    round(strength * (len(ASCII_RAMP) - 1)),
                 ),
             )
             chars.append(ASCII_RAMP[ramp_index])
-        rows.append("".join(chars))
+        rows.append("".join(chars).rstrip())
     return tuple(rows)
 
 
@@ -175,8 +184,8 @@ class GojoAssembly:
     @staticmethod
     def _row_color(index: int) -> tuple[float, float, float, float]:
         # Gojo's eyes sit below the hairline in the attack reference.
-        if 30 <= index <= 43:
+        if 48 <= index <= 66:
             return (0.42, 0.82, 1.0, 1.0)
-        if index <= 62:
+        if index <= 76:
             return (0.91, 0.94, 0.98, 1.0)
         return (0.68, 0.73, 0.82, 1.0)
